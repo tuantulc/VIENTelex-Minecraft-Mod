@@ -8,6 +8,7 @@
   ],
   "client": [
     "EditBoxAccessor",
+    "EditBoxMixin",
     "KeyboardHandlerMixin",
     "MouseHandlerMixin",
     "ScreenMixin"
