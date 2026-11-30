@@ -9,34 +9,28 @@ import java.util.List;
 
 public class TelexEngine {
 
-    private static boolean uWasTransformedToHorn = false;
+    private static String standaloneHornWord = null;
+    private static int standaloneHornIndex = -1;
 
     public static void reset() {
-        uWasTransformedToHorn = false;
+        standaloneHornWord = null;
+        standaloneHornIndex = -1;
     }
 
     public static TelexResult process(String currentWord, char keyChar) {
         if (currentWord == null) currentWord = "";
         char lowerKey = Character.toLowerCase(keyChar);
 
-        if (currentWord.equals("ư") || currentWord.equals("Ư")) {
+        if ((currentWord.equals("ư") || currentWord.equals("Ư"))
+                && currentWord.equals(standaloneHornWord) && standaloneHornIndex == 0
+                && (lowerKey == 'a' || lowerKey == 'e' || lowerKey == 'i' || lowerKey == 'o' || lowerKey == 'h' || lowerKey == 'r' || lowerKey == 'y')) {
             char wChar = currentWord.equals("Ư") || Character.isUpperCase(keyChar) ? 'W' : 'w';
-            if (lowerKey == 'w') {
-                if (uWasTransformedToHorn) {
-                    uWasTransformedToHorn = false;
-                    char uChar = currentWord.equals("Ư") ? 'U' : 'u';
-                    return new TelexResult(true, String.valueOf(uChar) + keyChar);
-                }
-                return new TelexResult(true, String.valueOf(wChar));
-            }
-            if (lowerKey == 'a' || lowerKey == 'e' || lowerKey == 'i' || lowerKey == 'o' || lowerKey == 'h' || lowerKey == 'r' || lowerKey == 'y') {
-                uWasTransformedToHorn = false;
-                return new TelexResult(true, String.valueOf(wChar) + keyChar);
-            }
+            reset();
+            return new TelexResult(true, String.valueOf(wChar) + keyChar);
         }
 
         if (lowerKey != 'w') {
-            uWasTransformedToHorn = false;
+            reset();
         }
 
         if (lowerKey == 'd') {
@@ -119,8 +113,16 @@ public class TelexEngine {
         for (int i = 0; i < lower.length() - 1; i++) {
             char c1 = lower.charAt(i);
             char c2 = lower.charAt(i + 1);
-            if (c1 == c2 && !VietnameseChar.isVowel(c1) && c1 != 'd') {
-                return true;
+            if (c1 == c2) {
+                if (!VietnameseChar.isVowel(c1) && c1 != 'd') {
+                    return true;
+                }
+                if (VietnameseChar.isVowel(c1)) {
+                    if (c1 == 'o' && i + 3 < lower.length() && lower.charAt(i + 2) == 'n' && lower.charAt(i + 3) == 'g') {
+                        continue;
+                    }
+                    return true;
+                }
             }
         }
 
@@ -225,17 +227,26 @@ public class TelexEngine {
         if (word.isEmpty()) {
             if (lowerKey == 'w') {
                 char composed = Character.isUpperCase(keyChar) ? 'Ư' : 'ư';
-                return new TelexResult(true, String.valueOf(composed));
+                String resultWord = String.valueOf(composed);
+                standaloneHornWord = resultWord;
+                standaloneHornIndex = 0;
+                return new TelexResult(true, resultWord);
             }
             return new TelexResult(false, word);
         }
 
         if (lowerKey == 'w') {
             TelexResult uoResult = processHornUO(word, keyChar);
-            if (uoResult.isHandled()) return uoResult;
+            if (uoResult.isHandled()) {
+                reset();
+                return uoResult;
+            }
 
             TelexResult uaResult = processHornUA(word, keyChar);
-            if (uaResult.isHandled()) return uaResult;
+            if (uaResult.isHandled()) {
+                reset();
+                return uaResult;
+            }
         }
 
         int candidateIdx = -1;
@@ -286,18 +297,23 @@ public class TelexEngine {
                 if (currentMod == Modifier.NONE) {
                     Character newChar = VietnameseChar.compose(base, targetMod, currentTone, isUpper);
                     if (newChar != null) {
-                        if (lowerKey == 'w' && base == 'u' && word.length() == 1) {
-                            uWasTransformedToHorn = true;
+                        if (lowerKey == 'w') {
+                            reset();
                         }
                         return new TelexResult(true, replaceCharAt(word, candidateIdx, newChar));
                     }
                 } else if (currentMod == targetMod) {
-                    if (lowerKey == 'w' && base == 'u' && candidateIdx > 0 && !VietnameseChar.isVowel(word.charAt(candidateIdx - 1))) {
-                        String restored = word.substring(0, candidateIdx);
-                        return new TelexResult(true, restored + keyChar);
+                    if (lowerKey == 'w' && base == 'u' && word.equals(standaloneHornWord) && candidateIdx == standaloneHornIndex) {
+                        reset();
+                        char wChar = Character.isUpperCase(c) || Character.isUpperCase(keyChar) ? 'W' : 'w';
+                        String restored = word.substring(0, candidateIdx) + wChar + word.substring(candidateIdx + 1);
+                        return new TelexResult(true, restored);
                     }
                     Character baseChar = VietnameseChar.compose(base, Modifier.NONE, currentTone, isUpper);
                     if (baseChar != null) {
+                        if (lowerKey == 'w') {
+                            reset();
+                        }
                         String restored = replaceCharAt(word, candidateIdx, baseChar);
                         return new TelexResult(true, restored + keyChar);
                     }
@@ -307,11 +323,15 @@ public class TelexEngine {
 
         if (lowerKey == 'w') {
             char lastChar = word.charAt(word.length() - 1);
-            if (lastChar == 'w' || lastChar == 'W') {
-                return new TelexResult(true, word + keyChar);
+            if (lastChar == 'w' || lastChar == 'W' || VietnameseChar.isVowel(lastChar)) {
+                reset();
+                return new TelexResult(false, word);
             }
             char composed = Character.isUpperCase(keyChar) ? 'Ư' : 'ư';
-            return new TelexResult(true, word + composed);
+            String resultWord = word + composed;
+            standaloneHornWord = resultWord;
+            standaloneHornIndex = resultWord.length() - 1;
+            return new TelexResult(true, resultWord);
         }
 
         return new TelexResult(false, word);
