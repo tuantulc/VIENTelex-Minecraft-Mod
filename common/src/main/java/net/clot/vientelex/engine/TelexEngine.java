@@ -235,6 +235,11 @@ public class TelexEngine {
             return new TelexResult(false, word);
         }
 
+        if (isNonVietnameseWord(word)) {
+            reset();
+            return new TelexResult(false, word);
+        }
+
         if (lowerKey == 'w') {
             TelexResult uoResult = processHornUO(word, keyChar);
             if (uoResult.isHandled()) {
