@@ -11,7 +11,9 @@
     "EditBoxMixin",
     "KeyboardHandlerMixin",
     "MouseHandlerMixin",
-    "ScreenMixin"
+    "MultiLineEditBoxMixin",
+    "ScreenMixin",
+    "TextFieldHelperMixin"
   ],
   "injectors": {
     "defaultRequire": 1
