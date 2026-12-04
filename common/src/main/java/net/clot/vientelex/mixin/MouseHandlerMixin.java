@@ -1,14 +1,11 @@
 package net.clot.vientelex.mixin;
 
-import com.mojang.realmsclient.gui.screens.RealmsNotificationsScreen;
 import net.clot.vientelex.VietnameseIMEClient;
 import net.clot.vientelex.VietnameseIMEConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.TitleScreen;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -32,7 +29,7 @@ public abstract class MouseHandlerMixin {
             }
 
             Screen screen = this.minecraft.screen;
-            if (screen instanceof TitleScreen || screen instanceof PauseScreen || screen instanceof RealmsNotificationsScreen) {
+            if (VietnameseIMEClient.shouldHideBadge(screen)) {
                 return;
             }
 
